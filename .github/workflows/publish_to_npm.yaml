@@ -34,10 +34,19 @@ jobs:
           echo "This workflow can only be run on the master branch."
           exit 1
 
+      # Pushes the release commit and tag to the protected master branch.
+      - name: Get Open Source Release Bot token
+        id: app-token
+        uses: apify/actions/get-github-app-token@v1.15.0
+        with:
+          app: apify-open-source-release-bot
+          permissions: |
+            contents: write
+
       - name: Checkout repository
         uses: actions/checkout@v6.1.0
         with:
-          token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0  # Fetch all history for tags
 
       - name: Setup Node.js
@@ -69,14 +78,14 @@ jobs:
         uses: apify/actions/signed-commit@v1.0.0
         with:
           message: "chore(release): Release new version [skip ci]"
-          github-token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+          github-token: ${{ steps.app-token.outputs.token }}
 
       - name: Publish to NPM
         run: pnpm publish --no-git-checks
 
       - name: Create and push tag
         env:
-          GH_TOKEN: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG_NAME: "v${{ steps.get_version.outputs.VERSION }}"
           COMMIT_SHA: ${{ steps.commit-release.outputs.commit_sha }}
         run: |
